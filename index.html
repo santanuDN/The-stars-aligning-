@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>When the Stars Spell Her Name</title>
+<style>
+    body {
+        margin: 0;
+        background: black;
+        overflow: hidden;
+        font-family: 'Orbitron', sans-serif;
+    }
+    canvas {
+        display: block;
+    }
+    .message {
+        position: absolute;
+        width: 100%;
+        text-align: center;
+        top: 40%;
+        font-size: 1.5rem;
+        color: #ff80ff;
+        text-shadow: 0 0 10px #ff00ff, 0 0 20px #ff00ff, 0 0 30px #ff00ff;
+        opacity: 0;
+        transition: opacity 2s ease;
+    }
+</style>
+</head>
+<body>
+
+<canvas id="starCanvas"></canvas>
+<div id="romanticLine" class="message">
+    “14 days seem 14 eternities really, cause I can’t wait to wish you on you Happy 17 Babygirl!!<br>
+    16 has been a tough one and a roller coaster”
+</div>
+<div id="finalLine" class="message" style="top: 60%;">
+    “You know naa How much I adore you?”
+</div>
+
+<script>
+const canvas = document.getElementById('starCanvas');
+const ctx = canvas.getContext('2d');
+let stars = [];
+let width, height;
+const numStars = 800;
+let animationFrame;
+const textCanvas = document.createElement('canvas');
+const textCtx = textCanvas.getContext('2d');
+
+function resizeCanvas() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+    textCanvas.width = width;
+    textCanvas.height = height;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+class Star {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.size = Math.random() * 2;
+        this.tx = x;
+        this.ty = y;
+        this.speed = 0.05 + Math.random() * 0.05;
+    }
+    move() {
+        this.x += (this.tx - this.x) * this.speed;
+        this.y += (this.ty - this.y) * this.speed;
+    }
+    draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#0ff';
+        ctx.shadowBlur = 15;
+        ctx.fill();
+    }
+}
+
+function createStars() {
+    stars = [];
+    for (let i = 0; i < numStars; i++) {
+        stars.push(new Star(Math.random() * width, Math.random() * height));
+    }
+}
+
+function getTextPositions(text) {
+    textCtx.clearRect(0, 0, width, height);
+    textCtx.font = `bold ${Math.floor(width / 8)}px Orbitron`;
+    textCtx.textAlign = 'center';
+    textCtx.textBaseline = 'middle';
+    textCtx.fillStyle = '#fff';
+    textCtx.fillText(text, width / 2, height / 2);
+
+    const imageData = textCtx.getImageData(0, 0, width, height).data;
+    const positions = [];
+    for (let y = 0; y < height; y += 6) {
+        for (let x = 0; x < width; x += 6) {
+            const index = (y * width + x) * 4;
+            if (imageData[index + 3] > 128) {
+                positions.push({ x, y });
+            }
+        }
+    }
+    return positions;
+}
+
+function assignTargets(positions) {
+    for (let i = 0; i < stars.length; i++) {
+        if (positions[i]) {
+            stars[i].tx = positions[i].x;
+            stars[i].ty = positions[i].y;
+        } else {
+            stars[i].tx = Math.random() * width;
+            stars[i].ty = Math.random() * height;
+        }
+    }
+}
+
+function animate() {
+    ctx.clearRect(0, 0, width, height);
+    for (let star of stars) {
+        star.move();
+        star.draw();
+    }
+    animationFrame = requestAnimationFrame(animate);
+}
+
+async function sequence() {
+    // Step 1: Scatter
+    createStars();
+    animate();
+
+    // Step 2: "14 days left.."
+    await new Promise(r => setTimeout(r, 2000));
+    assignTargets(getTextPositions("14 days left.."));
+
+    // Step 3: Hold
+    await new Promise(r => setTimeout(r, 3000));
+
+    // Step 4: "DRISHTI"
+    assignTargets(getTextPositions("DRISHTI"));
+    await new Promise(r => setTimeout(r, 3000));
+
+    // Step 5: Romantic line
+    document.getElementById('romanticLine').style.opacity = 1;
+    await new Promise(r => setTimeout(r, 5000));
+
+    // Step 6: Fade romantic line, show final line
+    document.getElementById('romanticLine').style.opacity = 0;
+    await new Promise(r => setTimeout(r, 2000));
+    document.getElementById('finalLine').style.opacity = 1;
+
+    // Step 7: Hold final
+    await new Promise(r => setTimeout(r, 5000));
+    cancelAnimationFrame(animationFrame);
+}
+
+sequence();
+</script>
+</body>
+</html>
